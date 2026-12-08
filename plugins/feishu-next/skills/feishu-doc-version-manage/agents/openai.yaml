@@ -1,0 +1,8 @@
+interface:
+  display_name: "飞书云文档版本"
+  short_description: "Create and verify saved versions of Docx and Sheets."
+  brand_color: "#00B96B"
+  default_prompt: "Use $feishu-next:feishu-doc-version-manage to list the saved versions of this document."
+
+policy:
+  allow_implicit_invocation: true
