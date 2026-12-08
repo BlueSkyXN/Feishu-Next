@@ -5,14 +5,14 @@ Feishu/Lark playbooks and experience. It connects operations with step order,
 dependencies, identity, evidence, backups and quality standards, rather than
 forwarding an entire task to one official skill.
 
-Current source version: **0.11.0**, with **eleven skills**: the bundled
-`$feishu-next:feishu-workflow-router` plus ten playbooks. Router selects a
+Source version **0.12.0** includes **12 skills**. It bundles
+`$feishu-next:feishu-workflow-router` and 11 playbooks. Router selects a
 playbook or composes multiple steps and navigates to official `lark-suite` for
 atomic capabilities. Next retains the enclosing workflow state; suite owns
 its official guide aggregation and skill-list compression. There is no separate
 Router plugin, copied official snapshot or automatic installation dependency.
 
-## Two navigation paths, eleven flat skills
+## Router and direct invocation
 
 Router explains what official Feishu capabilities can do through five on-demand
 maps: documents/knowledge, tables/data, communication/collaboration, visuals/apps,
@@ -23,7 +23,7 @@ Official basic operations and existing official workflows can be selected direct
 Next methods add evidence, fidelity, backup/recovery or cross-task state; step
 count is not the boundary. A capability question needs no login or remote access.
 
-All eleven skill entries remain flat. Every playbook links to
+Every playbook has its own skill entry and links to
 [shared Router cooperation](skills/feishu-workflow-router/references/playbook-handoff.md):
 missing context or a requested extension can consult Router; an already matching
 verified context is reused without redispatch. Changed scope, identity or write
@@ -40,6 +40,9 @@ authority is revalidated. Results and unresolved states return to the caller.
   image-based PDF when the user requests this method.
 - `feishu-doc-asset-map`: inventory document images, attachments, whiteboards and
   embedded resources without losing resource identity.
+- `feishu-doc-version-manage` creates, lists, and deletes saved Docx and Sheet
+  versions and reads their metadata. It checks the target before a write and
+  reads back the result.
 - `feishu-im-chat-archive`: archive chat history, threads and resources with
   pagination and evidence-preserving boundaries.
 - `feishu-whiteboard-ops`: inspect, edit, redraw and recover whiteboards with
@@ -117,6 +120,7 @@ $feishu-next:feishu-slides-preview-to-pdf
 $feishu-next:feishu-whiteboard-ops
 $feishu-next:feishu-whiteboard-semantic-cards
 $feishu-next:feishu-doc-format-align
+$feishu-next:feishu-doc-version-manage
 ```
 
 The Router namespace remains `$feishu-next:feishu-workflow-router`. Next does

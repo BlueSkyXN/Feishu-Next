@@ -42,7 +42,7 @@
 
 ## 兼容与版本
 
-当前 Feishu Next 工作流插件为 0.11.0，含 Router 加十个平铺工作流，共 11 个 Skill；加上独立鉴权插件全仓共 12 个。语义卡片图解 `feishu-whiteboard-semantic-cards` 为 0.2.0，保留 `feishu-doc-format-repair` 0.1.0 和 0.8.0 加入的 `feishu-slides-preview-to-pdf` 0.1.0；旧独立名称 `ppt-preview-to-pdf` 仅记录迁移映射，客户端不会自动提供别名，插件调用名为 `$feishu-next:feishu-slides-preview-to-pdf`。原件哈希与归档定位保留在本地迁移记录，不进入公共包。
+当前源码版本与技能数量见 [README](../README_CN.md)。语义卡片图解 `feishu-whiteboard-semantic-cards` 为 0.2.0，保留 `feishu-doc-format-repair` 0.1.0 和 0.8.0 加入的 `feishu-slides-preview-to-pdf` 0.1.0。旧独立名称 `ppt-preview-to-pdf` 仅用于迁移记录，插件调用名为 `$feishu-next:feishu-slides-preview-to-pdf`。原件哈希与归档定位保留在本地迁移记录。
 
 画板风格 Skill 由 `feishu-whiteboard-design` 改名为 `feishu-whiteboard-semantic-cards`，调用方将旧调用替换为 `$feishu-next:feishu-whiteboard-semantic-cards`。清单的 `legacy_names` 记录旧名用于追溯；客户端不自动提供旧名别名，公共包只保留新目录。此次命名迁移保留绘图组件与设计流程。
 

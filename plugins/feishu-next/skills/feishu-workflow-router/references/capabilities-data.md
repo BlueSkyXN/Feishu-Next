@@ -14,7 +14,7 @@
 - 文件导入导出遵循当前官方指南指向的 Sheets/Drive 路径，不靠扩展名猜表内 schema。
 - “能做图表/公式”不表示每种对象、公式或 Excel 特性都兼容，需核对当前指南和必要的验证资源。
 
-**何时选 Next：**带完成证据的文件导出选 `$feishu-next:feishu-readonly-doc-export`。`feishu-doc-format-align` 只做 Docx/Wiki 正文保真排版，不是电子表格美化入口。没有专属 Next 通用统计或财务建模技能；使用官方 Sheets 方法，需要跨文档/消息交付时再由 Router 衔接。
+**何时选 Next：**保存、查询或删除电子表格的命名版本选 [`$feishu-next:feishu-doc-version-manage`](../../feishu-doc-version-manage/SKILL.md)。带完成证据的文件导出选 `$feishu-next:feishu-readonly-doc-export`。`feishu-doc-format-align` 只做 Docx/Wiki 正文保真排版，不是电子表格美化入口。没有专属 Next 通用统计或财务建模技能；使用官方 Sheets 方法，需要跨文档/消息交付时再由 Router 衔接。
 
 ## 多维表格与 BaseApp — `lark-base`
 

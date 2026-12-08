@@ -1,6 +1,6 @@
 # Playbook and Router cooperation
 
-All ten Next playbooks remain independent public skills. Mentioning
+Next playbooks remain independent public skills. Mentioning
 `$feishu-next:feishu-workflow-router` makes their shared navigation and execution
 rules discoverable; it does not require an extra Router invocation for every
 operation, page or retry. A reference read is sufficient when only a shared rule

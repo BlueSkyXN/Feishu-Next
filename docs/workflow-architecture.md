@@ -26,7 +26,7 @@ Router 同时提供官方能力地图与 Next 玩法导航。能力地图按五�
 - [演示、白板与应用](../plugins/feishu-next/skills/feishu-workflow-router/references/capabilities-visual-apps.md)
 - [认证、事件与扩展](../plugins/feishu-next/skills/feishu-workflow-router/references/capabilities-platform.md)
 
-Router 加十个玩法继续平铺为公开 Skill。每个玩法可以直接触发，正文都指向 Router 的共享协作规则：缺上下文或能力不明时按需查阅；已经在工作流中则复用仍匹配的验证上下文，保留当前步骤归属，回传真实产物与未解决问题。改变目标、身份或写入范围仍需复核，复用不是免除授权。
+Router 和各玩法均为平铺的公开 Skill。每个玩法可以直接触发，正文都指向 Router 的共享协作规则。缺上下文或能力不明时按需查阅，已在工作流中则复用仍匹配的验证上下文，保留当前步骤归属，回传真实产物与未解决问题。改变目标、身份或写入范围时复核授权。
 
 **归属按额外方法和交付要求判断，不按步骤数判断。** 官方的文档创作、权限治理、资料整理、会议汇总等已经可能是多步流程；完全覆盖时直接复用。能力咨询只回答能力，不要求用户先登录或提供链接。
 

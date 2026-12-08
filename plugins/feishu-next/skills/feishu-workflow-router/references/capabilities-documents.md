@@ -18,6 +18,7 @@
 - Wiki 链接的正文可能是 Docx，也可能是其他资源；先确定底层对象。不要仅凭 `/wiki/` 就使用知识库目录操作。
 
 **何时选 Next：**
+- “改之前保存一个命名版本”“列出保存的文档版本”“删掉这个命名版本”选 [`$feishu-next:feishu-doc-version-manage`](../../feishu-doc-version-manage/SKILL.md)。它处理 Docx 和 Sheet 的 `/versions`，核对源文档和版本 ID，并回读写入结果。恢复某次编辑走对应领域的历史版本参考。
 - “按参考统一排版”或“把这些章节按规则设成 H2”选 `$feishu-next:feishu-doc-format-align`：应用已知样式规则，默认保留材料划分与正文文字，逐段逐格验证。
 - “标题挂错章节”“粘贴后出现星号/CSS”或“多篇材料串在一起”选 `$feishu-next:feishu-doc-format-repair`：诊断结构错位和粘贴损伤，逐项核对获准差异；单份内容也适用。
 - 只说“格式乱了”时先诊断症状，再按样式不一致或结构/粘贴损伤选择；只要求“看看”时保持只读。

@@ -2,8 +2,8 @@
 name: feishu-workflow-router
 description: Use when asking what Feishu/Lark can do or choosing how to read, create, edit, search, export or manage docs, files, Wiki, tables, messages, meetings or apps; select official lark-suite guidance, a Next playbook, or a composed workflow. Also use for execution-context checks and before browser/UI fallback; directly matched Next skills can run without redispatch.
 metadata:
-  version: "0.11.0"
-  updated: "2026-11-10"
+  version: "0.12.0"
+  updated: "2026-12-08"
 ---
 
 # Feishu workflow router
@@ -26,7 +26,7 @@ boundary lies. Read only the matching capability map below; do not demand a URL,
 profile, login or business access just to explain capabilities. The maps describe
 routing, not executable API contracts or proof of access.
 
-Next keeps this Router plus ten independently discoverable playbooks. A directly
+Next keeps the Router and its playbooks independently discoverable. A directly
 matched playbook need not restart here; references are internal detail, not more
 public skills.
 
@@ -59,7 +59,7 @@ guide. Do not read every map or copy its descriptions into every playbook.
 
 | User goal | Official guide candidates | Read when needed |
 | --- | --- | --- |
-| Read/create/edit a document, manage media or history; find/copy/export files; organize Wiki; edit native Markdown | `lark-doc`, `lark-drive`, `lark-wiki`, `lark-markdown` | [Documents and knowledge](references/capabilities-documents.md) |
+| Read/create/edit a document, manage media or versions; find/copy/export files; organize Wiki; edit native Markdown | `lark-doc`, `lark-drive`, `lark-wiki`, `lark-markdown` | [Documents and knowledge](references/capabilities-documents.md) |
 | Read/write cells, formulas and charts; manage Base records/schema, forms, dashboards and BaseApp | `lark-sheets`, `lark-base`; file transfer may use `lark-drive` | [Tables and data](references/capabilities-data.md) |
 | Messages/mail, calendar/rooms, meeting content, tasks/approvals, contacts, attendance and OKR | `lark-im`, `lark-mail`, `lark-calendar`, `lark-meeting`, `lark-task`, `lark-approval`, `lark-contact`, `lark-attendance`, `lark-okr` | [Communication and collaboration](references/capabilities-collaboration.md) |
 | Native Slides, document whiteboards, Miaoda/Spark development and creative apps | `lark-slides`, `lark-whiteboard`, `lark-apps` | [Visuals and apps](references/capabilities-visual-apps.md) |
@@ -320,6 +320,7 @@ Use Feishu Next for the reusable, stateful workflows it explicitly owns:
 | Export a doc/sheet/base/slides file with artifact evidence | `$feishu-next:feishu-readonly-doc-export` |
 | Explicitly capture a viewable Slides deck through the browser into an image-based PDF | `$feishu-next:feishu-slides-preview-to-pdf` |
 | Inventory document assets or embedded resources | `$feishu-next:feishu-doc-asset-map` |
+| Create, list, or delete saved Docx/Sheet versions, or look up version metadata | `$feishu-next:feishu-doc-version-manage` |
 | Archive IM history with pagination/evidence | `$feishu-next:feishu-im-chat-archive` |
 | Design whiteboards in the Semantic Card Diagrams style with semantic colors and modular cards | `$feishu-next:feishu-whiteboard-semantic-cards` |
 | Modify, redraw, recover, or validate a whiteboard | `$feishu-next:feishu-whiteboard-ops` |
