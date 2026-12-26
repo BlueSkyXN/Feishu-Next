@@ -232,11 +232,11 @@ def roadmap():
 def breakdown():
     """图形长度、算式和结论共用同一组示例数据。"""
     b = Board()
-    samples = [("调整前", 120, 10, "slate"), ("调整后", 80, 10, "teal")]
-    before, after = [total / count for _, total, count, _ in samples]
-    delta = before - after
-    y = b.title(f"取书平均等待时间从 {before:g} 分钟降到 {after:g} 分钟",
-                "同一取书点、同一时段，分别抽取十笔记录。等待时间从取号算到开始办理。", inline=False)
+    samples = [("第一组", 120, 10, "slate"), ("第二组", 80, 10, "teal")]
+    first, second = [total / count for _, total, count, _ in samples]
+    delta = first - second
+    y = b.title(f"取书平均等待时间分别为 {first:g} 分钟和 {second:g} 分钟",
+                "同一取书点，两组样本各十笔。", inline=False)
     b.box(40, y, 692, 282, fill="#F5F7FB", stroke="#D7DFEA", radius=16)
     b.text(62, y + 18, 632, "每笔平均等多久", size=23, weight=700)
     for i, (label, total, count, tone) in enumerate(samples):
@@ -244,19 +244,19 @@ def breakdown():
         value = total / count
         c = b.colors(tone)
         b.text(62, top + 2, 100, label, weight=700, color=c.ink)
-        length = 400 * value / max(before, after)
+        length = 400 * value / max(first, second)
         b.box(170, top, 400, 34, fill="#E1E7EF", radius=7)
         b.box(170, top, length, 34, fill=c.accent, radius=7)
         b.text(590, top - 1, 120, f"{value:g} 分钟", size=23, weight=700, color=c.ink)
         b.text(170, top + 45, 520, f"合计 {total} 分钟 ÷ {count} 笔 = {value:g} 分钟/笔", size=18, color=SUB)
     c = b.colors("teal")
     b.box(752, y, 408, 282, fill=c.tint, stroke=c.edge, radius=16)
-    b.text(780, y + 18, 350, "平均每笔少等", size=23, weight=700, color=c.ink)
+    b.text(780, y + 18, 350, "第二组平均每笔少等", size=23, weight=700, color=c.ink)
     b.text(780, y + 68, 350, f"{delta:g} 分钟", size=44, weight=700, color=c.ink)
-    b.text(780, y + 149, 350, f"{before:g} − {after:g} = {delta:g} 分钟", color=INK)
+    b.text(780, y + 149, 350, f"{first:g} − {second:g} = {delta:g} 分钟", color=INK)
     b.box(780, y + 196, 350, 1, fill=c.edge)
-    b.text(780, y + 217, 350, f"降幅  {delta:g} ÷ {before:g} ≈ {delta / before:.1%}", size=21, weight=700, color=c.ink)
-    b.band(40, y + 304, 1120, "适用范围", "只比较这两组记录。其他时段、其他分馆的等待时间还需另行统计。", tone="orange")
+    b.text(780, y + 217, 350, f"比第一组少  {delta:g} ÷ {first:g} ≈ {delta / first:.1%}", size=21, weight=700, color=c.ink)
+    b.band(40, y + 304, 1120, "适用范围", "只比较这两组记录。材料未说明抽样时段和计时起止点。", tone="orange")
     return b
 
 
@@ -293,8 +293,8 @@ CASES = {
                        "按推进顺序排阶段。把当前状态放在标题旁，底部对齐放行条件，异常处理另列。",
                        "现在进行到哪一步？遇到记录不符应暂停什么？"),
     "breakdown": Example(breakdown, "计算说明", "同一取书点的两个样本各十笔，总等待时间分别为 120 和 80 分钟。",
-                         "用同一把尺比较每笔用时，单列分钟差和相对降幅，保留分母及抽样范围。",
-                         "能否从合计时间和笔数独立算出平均值、差额与降幅？"),
+                         "按同一尺度比较每笔用时，以第一组为基准计算差额和百分比，标明缺失的抽样条件。",
+                         "能否从合计时间和笔数独立算出平均值、差额和相对差异？"),
 }
 
 

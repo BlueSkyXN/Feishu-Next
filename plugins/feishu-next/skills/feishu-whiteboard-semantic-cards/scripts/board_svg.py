@@ -95,22 +95,28 @@ def wrap_text(text: str, width: float, size: float) -> list[str]:
                         raise LayoutError("Text column is too narrow to keep punctuation with its content")
                 line += piece if line else piece.lstrip()
         paragraph_lines.append(line.rstrip())
+        if len(paragraph_lines) == 1:
+            result.extend(paragraph_lines)
+            continue
+
+        # 原断点两侧的空白已裁掉。借字后断点回到行内，按原文恢复分隔并计入宽度。
+        previous, tail = paragraph_lines[-2:]
+        prefix = paragraph.rstrip().removesuffix(tail)
+        gap = prefix[len(prefix.rstrip()):]
         # 短尾行优先从上一处停顿分开，保留完整短语和英文标识。
-        if (len(paragraph_lines) > 1 and text_width(paragraph_lines[-1], size) < width * 0.4
-                and paragraph_lines[-2] and not paragraph_lines[-2][-1].isascii()):
-            previous, tail = paragraph_lines[-2:]
+        if text_width(tail, size) < width * 0.4 and previous and not previous[-1].isascii():
             for pos in reversed([m.end() for m in re.finditer(r"[，。；！？]", previous)]):
-                moved = previous[pos:] + tail
+                moved = (previous[pos:] + gap + tail).lstrip()
                 if text_width(previous[:pos], size) >= width * 0.35 and text_width(moved, size) <= width:
                     paragraph_lines[-2:] = [previous[:pos], moved]
                     break
-        if len(paragraph_lines) > 1 and text_width(paragraph_lines[-1], size) <= size * 2.1:
+        if text_width(paragraph_lines[-1], size) <= size * 2.1:
             previous = paragraph_lines[-2]
             if (len(previous) > 1 and previous[-1] not in _CLOSING and previous[-2] not in _OPENING
                     and unicodedata.east_asian_width(previous[-1]) in "WF"):
-                moved = previous[-1] + paragraph_lines[-1]
+                moved = previous[-1] + gap + paragraph_lines[-1]
                 if text_width(moved, size) <= width:
-                    paragraph_lines[-2], paragraph_lines[-1] = previous[:-1], moved
+                    paragraph_lines[-2], paragraph_lines[-1] = previous[:-1].rstrip(), moved
         result.extend(paragraph_lines)
     return result
 

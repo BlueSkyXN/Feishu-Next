@@ -234,10 +234,36 @@ class WhiteboardDesignTests(unittest.TestCase):
         text = "统一登记请求，注明类型与责任人。"
         self.assertEqual(svg.wrap_text(text, 306, 20), ["统一登记请求，", "注明类型与责任人。"])
 
+    def test_short_tail_keeps_separators_inside_the_new_line(self):
+        # 断点分别落在空格前、空格后和第二处分隔处。
+        for width in (180, 200, 215):
+            with self.subTest(width=width):
+                lines = svg.wrap_text("操作以空格分隔，开 关 停", width, 20)
+                self.assertEqual(lines, ["操作以空格分隔，", "开 关 停"])
+        self.assertEqual(svg.wrap_text("操作以空格分隔，开  关 停", 200, 20), ["操作以空格分隔，", "开  关 停"])
+        self.assertEqual(svg.wrap_text("操作以空格分隔，开 ON、关", 200, 20), ["操作以空格分隔，", "开 ON、关"])
+        self.assertEqual(svg.wrap_text("选项开 关", 60, 20), ["选项", "开 关"])
+        self.assertEqual(svg.wrap_text("甲乙 丙", 40, 20), ["甲乙", "丙"])
+        self.assertEqual(svg.wrap_text("核对 QuickReview、继续", 200, 20), ["核对", "QuickReview、继续"])
+
+    def test_svg_and_matrix_reflow_match_an_explicit_break(self):
+        def render(value):
+            b = svg.Board()
+            label = b.text(40, 40, 200, value, size=20)
+            # 两列各宽 228，扣掉左右内边距后文字宽度均为 200。
+            table = b.matrix(40, label.bottom + 12, 468, ["字段", "说明"],
+                             [["命令", value], ["状态", "已知"]], size=20)
+            texts = ET.fromstring(b.to_svg()).findall("{*}text")
+            return label.height, table.height, [(t.text, t.get("y")) for t in texts]
+
+        actual = render("操作以空格分隔，开 关 停")
+        self.assertEqual(actual, render("操作以空格分隔，\n开 关 停"))
+        self.assertEqual([text for text, _ in actual[2]].count("开 关 停"), 2)
+
     def test_wrap_preserves_content_and_fits_cjk_and_long_english(self):
         text = "核对 InteroperabilityAndConfiguration 与版本"
         lines = svg.wrap_text(text, 150, 20)
-        self.assertEqual("".join(text.split()), "".join("".join(lines).split()))
+        self.assertEqual(text, "".join(lines))
         self.assertTrue(all(svg.text_width(line, 20) <= 150.01 for line in lines))
 
     def test_text_escaping_and_content_driven_canvas(self):
@@ -324,6 +350,18 @@ class WhiteboardDesignTests(unittest.TestCase):
             result = subprocess.run(argv, capture_output=True, text=True)
             self.assertNotEqual(0, result.returncode)
             self.assertEqual(before, {p: p.read_bytes() for p in Path(folder).iterdir()})
+
+    def test_breakdown_limits_claims_to_the_two_samples(self):
+        with tempfile.TemporaryDirectory() as folder:
+            subprocess.run([sys.executable, "-B", str(SCRIPTS / "render_examples.py"),
+                            "--output-dir", folder, "--example", "breakdown"], capture_output=True, check=True)
+            root = ET.parse(Path(folder) / "breakdown.svg").getroot()
+            words = "".join(t.text or "" for t in root.findall("{*}text"))
+            self.assertNotRegex(words, r"同一时段|取号|开始办理|调整前|调整后")
+            self.assertIn("同一取书点", words)
+            self.assertIn("各十笔", words)
+            self.assertIn("12 − 8 = 4 分钟", words)
+            self.assertIn("33.3%", words)
 
     def test_example_selection_builds_a_standalone_text_gallery(self):
         with tempfile.TemporaryDirectory() as folder:
