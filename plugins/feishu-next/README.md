@@ -5,7 +5,7 @@ Feishu/Lark playbooks and experience. It connects operations with step order,
 dependencies, identity, evidence, backups and quality standards, rather than
 forwarding an entire task to one official skill.
 
-Source version **0.12.0** includes **12 skills**. It bundles
+Source version **0.14.0** includes **12 skills**. It bundles
 `$feishu-next:feishu-workflow-router` and 11 playbooks. Router selects a
 playbook or composes multiple steps and navigates to official `lark-suite` for
 atomic capabilities. Next retains the enclosing workflow state; suite owns
@@ -68,9 +68,7 @@ See [public/private boundaries](../../docs/skill-migration.md).
 
 ## Whiteboard boundary
 
-`feishu-whiteboard-semantic-cards` owns the Semantic Card Diagrams style,
-its layouts, a standard-library Python SVG kit and local preview checks. It adapts to the content instead of
-requiring a fixed category count or palette meaning.
+`feishu-whiteboard-semantic-cards` covers diagram design, [copy guidance](skills/feishu-whiteboard-semantic-cards/references/board-copy.md) and [local previews](skills/feishu-whiteboard-semantic-cards/references/svg-workflow.md). The text-only kit uses the Python standard library to generate eight examples as editable SVG and an offline HTML gallery. It defaults to tinted groups and white cards with optional solid headers. Adapt groupings, colors and labels to the material and the supplied reference.
 
 Keep one Next whiteboard operations playbook, `feishu-whiteboard-ops`. Atomic board commands
 come from official `lark-whiteboard` guidance through Router. This playbook owns

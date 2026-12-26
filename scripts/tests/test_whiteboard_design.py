@@ -2,6 +2,7 @@
 
 import importlib.util
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,221 @@ spec.loader.exec_module(svg)
 
 
 class WhiteboardDesignTests(unittest.TestCase):
+    def test_matrix_contains_multiline_first_column_with_and_without_tags(self):
+        rows = [("接到读者的申请后没有找到对应的登记记录", "检查台账", "重新登记"),
+                ("缺书", "按条码查询\n核对最后更新时间\n联系分馆", "标为待核实")]
+        for tags in (None, ["待确认", "处理中"]):
+            with self.subTest(tags=tags):
+                b = svg.Board()
+                table = b.matrix(40, 40, 1120, ["读者提出的问题", "办理记录", "动作"], rows,
+                                 weights=[13, 42, 45], row_tags=tags)
+                root = ET.fromstring(b.to_svg())
+                cell = None
+                cells = []
+                for e in list(root)[1:]:
+                    if e.tag.endswith("}rect"):
+                        box = svg.Box(*(float(e.get(k)) for k in ("x", "y", "width", "height")))
+                        if box.width > 100:
+                            cell = box
+                            cells.append(cell)
+                        else:
+                            self.assertTrue(cell.contains(box))
+                    elif e.tag.endswith("}text"):
+                        baseline = float(e.get("y"))
+                        self.assertGreaterEqual(baseline - float(e.get("font-size")), cell.y)
+                        self.assertLess(baseline, cell.bottom)
+                self.assertEqual(9, len(cells))
+                self.assertTrue(all(table.contains(box) for box in cells))
+                self.assertGreater(cells[6].y, cells[3].bottom)
+                content = "".join(t.text or "" for t in root.findall("{*}text"))
+                self.assertIn(rows[0][0], content)
+                for tag in tags or []:
+                    self.assertIn(tag, content)
+
+    def test_matrix_reserves_key_width_and_distinguishes_an_explicit_dash_from_zero(self):
+        b = svg.Board()
+        b.matrix(40, 40, 800, ["项目", "次数", "说明"], [["未核实的借阅记录", "0", "—"]],
+                 weights=[20, 30, 50], row_keys=["B"], row_tags=["待查"])
+        root = ET.fromstring(b.to_svg())
+        labels = {t.text: t for t in root.findall("{*}text")}
+        self.assertEqual(labels["—"].get("text-anchor"), "middle")
+        self.assertEqual(labels["0"].get("text-anchor"), "start")
+        self.assertEqual(len([r for r in root.findall("{*}rect") if r.get("stroke-dasharray")]), 1)
+        first = next(t for text, t in labels.items() if text.startswith("未核实"))
+        self.assertGreater(float(first.get("x")), float(labels["B"].get("x")) + 13)
+        self.assertGreater(float(labels["待查"].get("y")), float(first.get("y")) + 26)
+        with self.assertRaises(svg.LayoutError):
+            b.matrix(40, 40, 800, ["项目", "说明"], [["说明", "1"]], row_keys=[])
+
+    def test_invalid_table_and_text_bounds_fail_without_a_partial_cell(self):
+        b = svg.Board()
+        for options in [{"weights": [1, 0]}, {"tones": ["blue"]}, {"row_tags": ["过长" * 50]}]:
+            with self.assertRaises(svg.LayoutError):
+                b.matrix(40, 40, 800, ["字段", "说明"], [["申请", "条件"]], **options)
+        with self.assertRaises(svg.LayoutError):
+            b.matrix(40, 40, 800, ["字段", "说明"], [["只有一列"]])
+        with self.assertRaises(svg.LayoutError):
+            b.text(44, 54, 140, "第一行\n第二行", within=svg.Box(40, 40, 160, 55))
+        self.assertEqual(([], 0), (b.elements, b.bottom))
+
+    def test_step_group_borrows_width_and_only_connects_ordered_cards(self):
+        fields = [dict(title=t, number=i, body="输入资料") for i, t in enumerate(
+            ["选地点", "登记", "选时间", "核姓名", "提交并查报名结果"], 1)]
+        def draw(**options):
+            b = svg.Board(width=1400)
+            frame = b.group(40, 40, 1320, "填写申请", fields, columns=5, note="按顺序", **options)
+            return frame, ET.fromstring(b.to_svg())
+        free, result = draw(ordered=True)
+        fixed, original = draw(fit_titles=False)
+        self.assertLess(free.height, fixed.height)
+        self.assertIn(fields[-1]["title"], [e.text for e in result.findall("{*}text")])
+        self.assertFalse(original.findall("{*}polygon"))
+        self.assertEqual(len(result.findall("{*}polygon")), 4)
+        labels = {e.text: e for e in result.findall("{*}text")}
+        self.assertEqual(labels["填写申请"].get("y"), labels["按顺序"].get("y"))
+        with self.assertRaises(svg.LayoutError):
+            draw(ordered=True, gap=8)
+
+    def test_title_moves_only_a_short_note_to_the_same_baseline(self):
+        for note, inline in [("核对后提交", True), ("长说明" * 36, False), ("条件\n例子", False)]:
+            b = svg.Board()
+            b.title("填报说明", note)
+            ts = ET.fromstring(b.to_svg()).findall("{*}text")
+            self.assertEqual(ts[0].get("y") == ts[1].get("y"), inline)
+            self.assertEqual("".join(e.text for e in ts[1:]), note.replace("\n", ""))
+
+    def test_chinese_punctuation_moves_with_an_english_name(self):
+        text = "请查 QuickReview、核对内容。"
+        lines = svg.wrap_text(text, 200, 20)
+        self.assertTrue(any("QuickReview、" in line for line in lines))
+        quoted = svg.wrap_text("已收到“预约成功”，还要再查一次。", 160, 20)
+        self.assertTrue(all(not s.startswith(("”", "，")) and not s.endswith("“") for s in quoted))
+
+    def test_binary_and_external_svg_resources_rejected_before_save(self):
+        for fragment in ['<image/>', '<foreignObject/>', '<text style="color:red"/>',
+                         '<rect fill="url(example)"/>', '<g href="example.svg"/>']:
+            b = svg.Board()
+            b.elements.append(fragment)
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "board.svg"
+                with self.assertRaises(ValueError):
+                    b.save(path)
+                self.assertFalse(path.exists())
+        b = svg.Board()
+        b.text(40, 40, 500, "文字里的 <image> 仍是文字")
+        self.assertIn("&lt;image&gt;", b.to_svg())
+
+    def test_distributed_skill_resources_are_text(self):
+        for path in SCRIPTS.parent.rglob("*"):
+            if path.is_file() and "__pycache__" not in path.parts:
+                with self.subTest(name=path.name):
+                    self.assertIn(path.suffix, {".md", ".py", ".yaml", ".svg", ".html"})
+                    text = path.read_text(encoding="utf-8")
+                    self.assertNotIn("\x00", text)
+                    self.assertNotRegex(text, r"(?i)data:image/|;base64,")
+                    if path.suffix == ".svg":
+                        svg.check_vector(text)
+
+    def test_light_cards_by_default_and_solid_emphasis_on_request(self):
+        for variant in (None, "solid"):
+            with self.subTest(variant=variant):
+                b = svg.Board(palette={"theme": ("#234589", "#EEF4FF")})
+                options = {"variant": variant} if variant else {}
+                height = b.card_height(380, "书目", "核对版本", **options)
+                area = b.card(20, 40, 380, "书目", "核对版本", tone="theme", **options)
+                self.assertEqual(area.height, height)
+                root = ET.fromstring(b.to_svg())
+                title = next(t for t in root.findall("{*}text") if t.text == "书目")
+                headers = [r for r in root.findall("{*}rect")
+                           if float(r.get("width")) == area.width and float(r.get("height")) < area.height]
+                if variant == "solid":
+                    self.assertEqual(title.get("fill"), "#FFFFFF")
+                    self.assertTrue(any(r.get("fill") == b.colors("theme").ink for r in headers))
+                else:
+                    self.assertEqual(title.get("fill"), svg.INK)
+                    self.assertEqual(headers, [])
+                    self.assertIn(b.colors("theme").edge, b.to_svg())
+
+    def test_group_aligns_row_sections_with_different_longest_parts(self):
+        b = svg.Board()
+        cards = [
+            dict(title="标题需要两行显示才能完整读清", body="甲", number=1, tag="待核", footer="示例甲"),
+            dict(title="短标题", body="乙\n正文二\n正文三\n末行", number=2, footer="示例乙"),
+            dict(title="另一项", body="丙", tag="已核", footer="示例丙\n附加条件\n末条"),
+            dict(title="下一排", body="丁"),
+        ]
+        frame = b.group(40, 30, 1020, "办理步骤", cards, columns=3, tone="purple")
+        root = ET.fromstring(b.to_svg())
+        ys = {t.text: float(t.get("y")) for t in root.findall("{*}text")}
+        self.assertEqual({ys["甲"], ys["乙"], ys["丙"]}, {ys["甲"]})
+        self.assertEqual({ys["示例甲"], ys["示例乙"], ys["示例丙"]}, {ys["示例甲"]})
+        self.assertLess(ys["待核"], ys["甲"])
+        self.assertGreater(ys["示例甲"] - ys["末行"], 20)
+        self.assertGreater(ys["下一排"] - ys["末条"], 24)
+        self.assertLess(ys["丁"], frame.bottom)
+        self.assertEqual(cards[0]["number"], 1)
+        self.assertIn(b.colors("purple").tint, b.to_svg())
+
+    def test_card_measurement_accounts_for_wrapped_tag_and_footer(self):
+        b = svg.Board()
+        args = (248, "确认申请信息", "保留原文 & 符号")
+        extra = dict(number=12, tag="待审核", footer="示例：登记日期与批准日期分开填写")
+        h = b.card_height(*args, **extra)
+        self.assertGreater(h, b.card_height(*args))
+        with self.assertRaises(svg.LayoutError):
+            b.card(40, 40, *args, height=h - 1, **extra)
+        self.assertEqual(b.elements, [])
+        b.card(40, 40, *args, height=h, **extra)
+        lines = ET.fromstring(b.to_svg()).findall("{*}text")
+        self.assertTrue(all(float(t.get("y")) < 40 + h for t in lines))
+        self.assertIn(extra["footer"], "".join(t.text for t in lines))
+        self.assertIn("保留原文 & 符号", "".join(t.text for t in lines))
+
+    def test_multiline_headings_leave_room_for_glyphs_and_tag(self):
+        b = svg.Board()
+        title = "确认借阅证对应的有效分馆和服务时间"
+        b.card(40, 40, 340, title, "正文", number=1, tag="先查资格")
+        lines = ET.fromstring(b.to_svg()).findall("{*}text")
+        headings = [t for t in lines if t.get("font-size") == "24"]
+        self.assertGreater(len(headings), 1)
+        self.assertEqual("".join(t.text for t in headings), title)
+        ys = [float(t.get("y")) for t in headings]
+        self.assertTrue(all(baseline - prev >= 24 * 1.4 for prev, baseline in zip(ys, ys[1:])))
+        by_text = {t.text: float(t.get("y")) for t in lines}
+        self.assertGreater(by_text["先查资格"], ys[-1] + 16)
+        self.assertGreater(by_text["正文"], by_text["先查资格"] + 20)
+
+    def test_group_rejects_unusable_layout_before_drawing(self):
+        b = svg.Board()
+        item = dict(title="确认", body="记录")
+        for bad in [{"tag": "不可能容纳" * 30}, {"number": "1\n2"}, {"variant": "other"}]:
+            with self.assertRaises(svg.LayoutError):
+                b.group(40, 40, 500, "检查", [item, {**item, **bad}])
+            self.assertEqual(b.elements, [])
+        with self.assertRaises(svg.LayoutError):
+            b.chip(40, 40, "标签", max_width=28)
+        with self.assertRaises(svg.LayoutError):
+            b.group(40, 40, 500, "检查", [item], columns=0)
+        self.assertEqual(b.elements, [])
+
+    def test_statuses_are_distinct_without_color_and_icons_stay_vector(self):
+        b = svg.Board()
+        for i, state in enumerate(("done", "attention", "blocked", "pending")):
+            b.status(40, 40 + i * 42, 300, state, state=state)
+        for j, name in enumerate(("screen", "layers", "user", "book", "search")):
+            b.icon(360 + 60 * j, 40, name, inverse=(name == "search"))
+        root = ET.fromstring(b.to_svg())
+        texts = [t.text for t in root.findall("{*}text")]
+        self.assertTrue({"✓", "×", "!", "pending", "done", "blocked", "attention"} <= set(texts))
+        self.assertFalse(root.findall("{*}image"))
+        self.assertIn("#FFFFFF", [p.get("stroke") for p in root.findall("{*}polyline")])
+        with self.assertRaises(svg.LayoutError):
+            b.status(40, 240, 300, "未知", state="other")
+
+    def test_short_tail_wraps_at_a_natural_pause_when_possible(self):
+        text = "统一登记请求，注明类型与责任人。"
+        self.assertEqual(svg.wrap_text(text, 306, 20), ["统一登记请求，", "注明类型与责任人。"])
+
     def test_wrap_preserves_content_and_fits_cjk_and_long_english(self):
         text = "核对 InteroperabilityAndConfiguration 与版本"
         lines = svg.wrap_text(text, 150, 20)
@@ -83,18 +299,42 @@ class WhiteboardDesignTests(unittest.TestCase):
 
     def test_examples_generate_parseable_local_artifacts_and_refuse_overwrite(self):
         with tempfile.TemporaryDirectory() as folder:
-            argv = [sys.executable, str(SCRIPTS / "render_examples.py"), "--output-dir", folder]
+            argv = [sys.executable, "-B", str(SCRIPTS / "render_examples.py"), "--output-dir", folder]
             result = subprocess.run(argv, capture_output=True, text=True)
             self.assertEqual(0, result.returncode, result.stderr)
             files = sorted(Path(folder).glob("*.svg"))
-            self.assertEqual(3, len(files))
+            self.assertEqual({p.stem for p in files},
+                             {"cards", "swimlanes", "comparison", "guide", "architecture",
+                              "layers", "roadmap", "breakdown"})
+            gallery = (Path(folder) / "index.html").read_text()
+            for item in Path(folder).iterdir():
+                self.assertIn(item.suffix, {".svg", ".html"})
+                raw = item.read_text(encoding="utf-8")
+                self.assertNotRegex(raw, r"(?i)<(?:img|image|script|object|embed|foreignObject)\b|;base64,|url\s*\(")
             for path in files:
-                ET.parse(path)
-                self.assertTrue(path.with_suffix(".html").exists())
+                root = ET.parse(path).getroot()
+                svg.check_vector(path.read_text())
+                self.assertIn(path.read_text().strip(), gallery)
+                self.assertIn(path.read_text().strip(), path.with_suffix(".html").read_text())
+                self.assertTrue(root.findall("{*}text"))
+                for t in root.findall("{*}text"):
+                    self.assertTrue(0 <= float(t.get("x")) < float(root.get("width")))
+                    self.assertTrue(0 <= float(t.get("y")) < float(root.get("height")))
             before = {p: p.read_bytes() for p in Path(folder).iterdir()}
             result = subprocess.run(argv, capture_output=True, text=True)
             self.assertNotEqual(0, result.returncode)
             self.assertEqual(before, {p: p.read_bytes() for p in Path(folder).iterdir()})
+
+    def test_example_selection_builds_a_standalone_text_gallery(self):
+        with tempfile.TemporaryDirectory() as folder:
+            subprocess.run([sys.executable, "-B", str(SCRIPTS / "render_examples.py"),
+                            "--output-dir", folder, "--example", "guide", "--example", "guide",
+                            "--example", "comparison"], capture_output=True, check=True)
+            gallery = (Path(folder) / "index.html").read_text()
+            self.assertEqual(set(re.findall(r'<section id="(\w+)"', gallery)), {"guide", "comparison"})
+            self.assertEqual(gallery.count("<svg "), 2)
+            self.assertNotIn("src=", gallery)
+            self.assertTrue(all(h.startswith("#") for h in re.findall('href="([^"]+)"', gallery)))
 
 
 if __name__ == "__main__":
