@@ -5,7 +5,7 @@ Feishu/Lark playbooks and experience. It connects operations with step order,
 dependencies, identity, evidence, backups and quality standards, rather than
 forwarding an entire task to one official skill.
 
-Source version **0.14.1** includes **12 skills**. It bundles
+Source version **0.14.2** includes **12 skills**. It bundles
 `$feishu-next:feishu-workflow-router` and 11 playbooks. Router selects a
 playbook or composes multiple steps and navigates to official `lark-suite` for
 atomic capabilities. Next retains the enclosing workflow state; suite owns
@@ -64,7 +64,8 @@ workflows and the project-specific snapshot implementation remain in their own
 workspace. Public admission requires reusable Feishu execution value, not merely
 using Feishu as a source or destination. The generic snapshot method ships no
 one-click executor and does not depend on the originating project's scripts.
-See [public/private boundaries](../../docs/skill-migration.md).
+See the bundled [privacy and safety rules](skills/feishu-workflow-router/SKILL.md#safety).
+The source repository documents the public/private split in `docs/skill-migration.md`.
 
 ## Whiteboard boundary
 
@@ -97,7 +98,9 @@ When suite is exposed by the host, read its selected
 use available separate official skills or `lark-cli skills read`. The latter does
 not include machine scripts/assets; report missing mandatory resources instead
 of skipping validation. Runtime catalog discovery does not prove suite is
-installed. See [workflow architecture](../../docs/workflow-architecture.md).
+installed. The bundled [authority model](skills/feishu-workflow-router/SKILL.md#authority-model)
+explains which layer handles each step. The source repository has more detail
+in `docs/workflow-architecture.md`.
 
 ```bash
 codex plugin marketplace add /path/to/Feishu-Next

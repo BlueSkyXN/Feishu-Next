@@ -12,7 +12,7 @@ plugin package -> marketplace install -> skill workflow
 官方 `lark-suite` 负责官方能力整合与技能清单压缩；Next 支持导航到 suite，但保留整个工作流的状态。
 它不是另一个 OpenAPI SDK，不复制官方正文或资源快照，始终以当前安装的 `lark-cli` 为运行时真相源。
 
-当前源码版本为 **0.14.1**，包含 **12 个 Skill**（Router 加 11 个具体工作流）。加上独立鉴权插件，全仓 **13 个 Skill**。
+当前源码版本为 **0.14.2**，包含 **12 个 Skill**（Router 加 11 个具体工作流）。加上独立鉴权插件，全仓 **13 个 Skill**。
 `feishu-workflow-router` 保留在 Next，不另建独立 Router 插件。从工作区提炼的公共能力保留文档格式对齐、思维笔记大纲和通用 Base 快照；5 个业务专用技能及项目快照实现仍在原项目维护，详见 [迁移说明](docs/skill-migration.md)。
 
 历史 `Feishu Next 0.3.0` 已使用本机安装的 `lark-cli 1.0.83` 验证，并对照
