@@ -1,6 +1,6 @@
 {
   "name": "feishu-next",
-  "version": "0.14.2",
+  "version": "0.15.0",
   "description": "Feishu/Lark workflow orchestration: connect operations with personal playbooks, evidence and validation, and navigate to official lark-suite.",
   "author": {
     "name": "BlueSkyXN",
@@ -36,7 +36,7 @@
       "Use $feishu-next:feishu-readonly-doc-export to export this document.",
       "Use $feishu-next:feishu-im-chat-archive to archive this chat.",
       "Use $feishu-next:feishu-whiteboard-ops to update or sync this Feishu whiteboard.",
-      "Use $feishu-next:feishu-whiteboard-semantic-cards to apply Semantic Card Diagrams to these materials."
+      "Use $feishu-next:feishu-whiteboard-semantic-cards to design an editable diagram and check it at document width."
     ],
     "brandColor": "#00B96B",
     "websiteURL": "https://github.com/BlueSkyXN/Feishu-Next/tree/main/plugins/feishu-next"

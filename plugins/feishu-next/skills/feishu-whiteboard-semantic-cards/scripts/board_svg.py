@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from html import escape
 import math
 from pathlib import Path
@@ -12,15 +13,15 @@ from xml.etree import ElementTree as ET
 
 
 PALETTE = {
-    "blue": ("#2F63E6", "#EDF2FF"),
-    "purple": ("#6E55C2", "#F3EFFD"),
-    "teal": ("#0F7C72", "#E6F4F1"),
-    "orange": ("#D46B08", "#FFF4E6"),
-    "red": ("#D83931", "#FDEDEC"),
-    "green": ("#2EA121", "#EEF8EC"),
-    "slate": ("#3B4452", "#F2F4F7"),
+    "blue": ("#4361EE", "#EFF3FF"),
+    "purple": ("#784DEC", "#F4EFFF"),
+    "teal": ("#008378", "#E4F8F4"),
+    "orange": ("#F59E0B", "#FFF5E2"),
+    "red": ("#DC3342", "#FFF0EF"),
+    "green": ("#16A34A", "#EBFAEF"),
+    "slate": ("#536A92", "#F2F5FB"),
 }
-INK, SUB = "#1F2329", "#4E5969"
+INK, SUB = "#172750", "#394A6A"
 TITLE_LINE = 34  # 24 号中文粗体在浏览器中含上下留量，行框可达 33。
 
 
@@ -48,12 +49,46 @@ def _mix(first, second, amount):
     return "#{:02X}{:02X}{:02X}".format(*rgb)
 
 
+def contrast(first, second):
+    """两种不透明 sRGB 颜色的相对亮度对比度。"""
+    def luminance(color):
+        def linear(v):
+            return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+        r, g, b = (linear(int(color[i:i + 2], 16) / 255) for i in (1, 3, 5))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    a, b = luminance(first), luminance(second)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+@lru_cache(maxsize=128)
+def _shade(accent, background, ratio):
+    """仅在浅底对比不足时，按小步长加深前景。"""
+    for step in range(21):
+        color = accent if not step else _mix(accent, "#101828", step / 20)
+        if contrast(color, background) >= ratio:
+            return color
+    return "#000000" if contrast("#000000", background) >= ratio else "#FFFFFF"
+
+
 @dataclass(frozen=True)
 class Tone:
     accent: str
     tint: str
     edge: str
     ink: str
+
+    @property
+    def on_accent(self):
+        """实色底保留原主色，亮底改配深字。"""
+        if contrast("#FFFFFF", self.accent) >= 4.5:
+            return "#FFFFFF"
+        return INK if contrast(INK, self.accent) >= 4.5 else "#000000"
+
+    @property
+    def line(self):
+        """细线在白色画布上保留足够的明暗差。"""
+        return _shade(self.accent, "#FFFFFF", 3)
 
 
 def text_width(text: str, size: float) -> float:
@@ -164,8 +199,8 @@ class _CardLayout:
 
 def _card_layout(width, title, body, *, size=20, number=None, tag="", footer="", variant="light"):
     """测量和绘制使用同一套留白、换行和脚注规则。"""
-    if variant not in {"light", "solid"}:
-        raise LayoutError("Use the light or solid card variant")
+    if variant not in {"light", "solid", "focus"}:
+        raise LayoutError("Use the light, solid or focus card variant")
     if number is not None and (not str(number).strip() or "\n" in str(number)):
         raise LayoutError("Use a short single-line card number")
     if tag and (not tag.strip() or "\n" in tag):
@@ -207,9 +242,8 @@ class Board:
         self.bottom = 0
 
     def colors(self, tone):
-        """保留 (主色, 浅底) 输入，派生细边和白底、浅底上可读的深色文字。"""
         accent, tint = self.palette[tone]
-        return Tone(accent, tint, _mix(tint, accent, 0.40), _mix(accent, "#101828", 0.30))
+        return Tone(accent, tint, _mix(tint, accent, 0.28), _shade(accent, tint, 4.5))
 
     def _bounds(self, x, y, width, height):
         values = (x, y, width, height)
@@ -321,11 +355,11 @@ class Board:
         c = self.colors(tone)
         h = len(wrap_text(label, width - 31, size)) * size * 1.45
         area = self._bounds(x, y, width, max(h, 22))
-        self.box(x, y + 1, 20, 20, radius=10, fill=c.ink if mark else "#FFFFFF",
-                 stroke=c.ink if mark else SUB)
+        self.box(x, y + 1, 20, 20, radius=10, fill=c.accent if mark else "#FFFFFF",
+                 stroke=c.accent if mark else SUB)
         if mark:
             self.text(x, y + 1, 20, mark, size=15, line_height=20, weight=700,
-                      align="center", color="#FFFFFF")
+                      align="center", color=c.on_accent)
         self.text(x + 31, y, width - 31, label, size=size)
         return area
 
@@ -347,32 +381,37 @@ class Board:
             raise LayoutError(f"Card '{title}' needs height {layout.height:g}, received {height:g}")
         h = layout.height if height is None else height
         solid = variant == "solid"
+        focus = variant == "focus"
+        colored_title = solid or focus
         pad = 20 if solid else 16
-        area = self.box(x, y, width, h, stroke=c.accent if solid else c.edge)
+        area = self.box(x, y, width, h, fill=c.accent if focus else "#FFFFFF",
+                        stroke=c.accent if colored_title else c.edge)
         tx = x + pad
         if solid:
-            self.box(x, y, width, layout.header_height, fill=c.ink)
-            self.box(x, y + layout.header_height - 12, width, 12, fill=c.ink, radius=0)
-        elif number is None:
+            self.box(x, y, width, layout.header_height, fill=c.accent)
+            self.box(x, y + layout.header_height - 12, width, 12, fill=c.accent, radius=0)
+        elif not focus and number is None:
             self.box(x, y + 15, 5, 26, fill=c.accent, radius=2.5)
         if number is not None:
             nw = layout.number_width
-            self.box(tx, y + 12, nw, 32, radius=16, fill="#FFFFFF" if solid else c.ink)
+            self.box(tx, y + 12, nw, 32, radius=16, fill="#FFFFFF" if colored_title else c.accent)
             self.text(tx, y + 15, nw, str(number), size=18, weight=700, align="center",
-                      max_lines=1, color=c.ink if solid else "#FFFFFF")
+                      max_lines=1, color=c.ink if colored_title else c.on_accent)
             tx += nw + 10
         self.text(tx, y + 12, layout.title_width, title, size=24, line_height=TITLE_LINE,
-                  weight=700, color="#FFFFFF" if solid else INK, within=area)
+                  weight=700, color=c.on_accent if colored_title else INK, within=area)
         if tag:
             tag_x = x + pad if layout.tag_below else area.right - pad - layout.tag_width
             tag_y = y + 12 + (layout.title_height + 8 if layout.tag_below else 0)
             self.chip(tag_x, tag_y, tag, tone=tone)
-        self.text(x + pad, y + layout.body_y, width - 2 * pad, body, size=size, color=SUB, within=area)
+        self.text(x + pad, y + layout.body_y, width - 2 * pad, body, size=size,
+                  color=c.on_accent if focus else SUB, within=area)
         if footer:
             line_y = area.bottom - layout.footer_height - 5
-            self.box(x + pad, line_y, width - 2 * pad, 1, fill="#DFE4EC", radius=0)
+            divider = _mix(c.accent, c.on_accent, 0.38) if focus else "#DFE6F3"
+            self.box(x + pad, line_y, width - 2 * pad, 1, fill=divider, radius=0)
             self.text(x + pad, line_y + 8, width - 2 * pad, footer, size=18, weight=500,
-                      color=c.ink, line_height=26, within=area)
+                      color=c.on_accent if focus else c.ink, line_height=26, within=area)
         return area
 
     def _group_rows(self, items, widths, tone, size):
@@ -408,18 +447,25 @@ class Board:
         widths = [cw] * columns
         rows = self._group_rows(items, widths, tone, size)
         if fit_titles and columns > 1:
-            # 只解决接近单行的标题。避免拉宽特别长的标题，挤坏其他列的正文。
+            # 分别试算标题独占一行、标题与标签同行。只有整组变矮才借宽。
             needs = [cw * 0.88] * columns
+            tagged = needs.copy()
             for i, item in enumerate(items):
                 number = item.get("number")
                 pad = 40 if item.get("variant") == "solid" else 32
                 badge = max(32, text_width(str(number), 18) + 12) + 10 if number is not None else 0
                 required = pad + badge + text_width(item["title"], 24) + 4
-                needs[i % columns] = max(needs[i % columns], min(cw * 1.18, required))
-            extra = sum(max(0, v - cw) for v in needs)
-            free = sum(max(0, cw - v) for v in needs)
-            if 0 < extra <= free:
-                proposed = [v if v > cw else cw - (cw - v) * extra / free for v in needs]
+                col = i % columns
+                needs[col] = max(needs[col], min(cw * 1.18, required))
+                if item.get("tag"):
+                    required += text_width(item["tag"], 16) + 24 + 12
+                tagged[col] = max(tagged[col], min(cw * 1.18, required))
+            for target in ([needs, tagged] if tagged != needs else [needs]):
+                extra = sum(max(0, v - cw) for v in target)
+                free = sum(max(0, cw - v) for v in target)
+                if not 0 < extra <= free:
+                    continue
+                proposed = [v if v > cw else cw - (cw - v) * extra / free for v in target]
                 try:
                     alternative = self._group_rows(items, proposed, tone, size)
                 except LayoutError:
@@ -502,18 +548,16 @@ class Board:
                               line_height=line_h, align="center", within=cell)
                     cx = cell.right + gap
                     continue
-                cell = self.box(cx, y, w, h, fill=c.ink if not i else c.tint, radius=9)
-                if i and j:
-                    self.box(cx, y + 5, 4, h - 10, fill=c.accent, radius=2)
+                cell = self.box(cx, y, w, h, fill=c.accent if not i else c.tint, radius=9)
                 # 首列按整段（含标签）居中，其他正文顶对齐。
                 top = y + ((h - heights[j]) / 2 if not j or not i else 12)
                 tx = cell.right - 14 - text_widths[j]
                 if not j and key:
-                    badge = self.box(cx + 14, top, tx - cx - 22, 26, radius=13, fill=c.ink)
+                    badge = self.box(cx + 14, top, tx - cx - 22, 26, radius=13, fill=c.accent)
                     self.text(badge.x, top + 3, badge.width, key, size=15, line_height=20,
-                              weight=700, align="center", color="#FFFFFF", within=badge)
+                              weight=700, align="center", color=c.on_accent, within=badge)
                 self.text(tx, top, text_widths[j], value, size=size if i else head_size,
-                          weight=700 if not i or not j else 400, color=INK if i else "#FFFFFF",
+                          weight=700 if not i or not j else 400, color=INK if i else c.on_accent,
                           line_height=line_h if i else head_h, within=cell)
                 if not j and tag:
                     self.chip(cx + 14, top + heights[j] - 29, tag, size=15, tone=tones[0], max_width=w - 28)
@@ -583,7 +627,7 @@ class Board:
                  (base_x + uy * 5, base_y - ux * 5)]
         for x, y in arrow:
             self._bounds(x, y, 0, 0)
-        color = self.palette[tone][0]
+        color = self.colors(tone).line
         dash = ' stroke-dasharray="7 5"' if dashed else ""
         path = " ".join(f"{x:g},{y:g}" for x, y in [*points[:-1], (base_x, base_y)])
         triangle = " ".join(f"{x:g},{y:g}" for x, y in arrow)

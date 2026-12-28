@@ -148,7 +148,7 @@ class WhiteboardDesignTests(unittest.TestCase):
                            if float(r.get("width")) == area.width and float(r.get("height")) < area.height]
                 if variant == "solid":
                     self.assertEqual(title.get("fill"), "#FFFFFF")
-                    self.assertTrue(any(r.get("fill") == b.colors("theme").ink for r in headers))
+                    self.assertTrue(any(r.get("fill") == b.colors("theme").accent for r in headers))
                 else:
                     self.assertEqual(title.get("fill"), svg.INK)
                     self.assertEqual(headers, [])
@@ -173,6 +173,76 @@ class WhiteboardDesignTests(unittest.TestCase):
         self.assertLess(ys["丁"], frame.bottom)
         self.assertEqual(cards[0]["number"], 1)
         self.assertIn(b.colors("purple").tint, b.to_svg())
+
+    def test_title_fitting_counts_short_tags_across_rows_without_sacrificing_alignment(self):
+        # 四列各宽 261.5，编号、五字标题和标签合计需要 262。
+        items = [dict(number=i, title="查库存", body="核对版本") for i in range(1, 9)]
+        items[6].update(title="确认取书点", tag="当前")
+
+        def render(fit):
+            b = svg.Board()
+            area = b.group(40, 40, 1120, "办理事项", items, columns=4, gap=14,
+                           fit_titles=fit)
+            root = ET.fromstring(b.to_svg())
+            texts = root.findall("{*}text")
+            ys = {t.text: float(t.get("y")) for t in texts}
+            self.assertEqual(2, len({t.get("y") for t in texts if t.text == "核对版本"}))
+            return area.height, ys["当前"] - ys["确认取书点"]
+
+        fixed, stacked = render(False)
+        fitted, inline = render(True)
+        self.assertGreater(stacked, 24)
+        self.assertLess(abs(inline), 8)
+        self.assertLess(fitted, fixed)
+
+    def test_highlight_fill_and_text_have_separate_color_roles(self):
+        for tone in [*svg.PALETTE, "custom"]:
+            with self.subTest(tone=tone):
+                b = svg.Board(palette={"custom": ("#FFED93", "#FFFCE8")})
+                colors = b.colors(tone)
+                card = dict(title="当前环节", body="暂不开放", tag="试用", number=1,
+                            footer="先查异常", tone=tone, variant="focus")
+                height = b.card_height(480, **card)
+                area = b.card(40, 40, 480, **card)
+                self.assertEqual(area.height, height)
+                b.matrix(40, area.bottom + 24, 820, ["阶段", "复核条件"],
+                         [("试用", "逐项核实")], tones=["slate", tone])
+                root = ET.fromstring(b.to_svg())
+                blocks = root.findall("{*}rect")
+                self.assertEqual(blocks[1].get("fill"), colors.accent)
+                self.assertTrue(any(r.get("fill") == colors.accent and float(r.get("y")) > area.bottom
+                                    for r in blocks))
+                labels = {t.text: t.get("fill") for t in root.findall("{*}text")}
+                for label in ("当前环节", "暂不开放", "先查异常", "复核条件"):
+                    self.assertGreaterEqual(svg.contrast(labels[label], colors.accent), 4.5)
+                self.assertGreaterEqual(svg.contrast(labels["试用"], colors.tint), 4.5)
+                self.assertGreaterEqual(svg.contrast(colors.ink, "#FFFFFF"), 4.5)
+                b.connector([(40, 20), (160, 20)], tone=tone)
+                link = ET.fromstring(b.to_svg()).find("{*}polyline")
+                self.assertGreaterEqual(svg.contrast(link.get("stroke"), "#FFFFFF"), 3)
+
+    def test_contrast_uses_relative_luminance_and_preserves_usable_accents(self):
+        self.assertEqual(svg.contrast("#000000", "#FFFFFF"), 21)
+        self.assertEqual(svg.contrast("#123456", "#123456"), 1)
+        self.assertAlmostEqual(svg.contrast("#4361EE", "#FFFFFF"), 5.02, places=2)
+        b = svg.Board()
+        for name in ("blue", "purple"):
+            c = b.colors(name)
+            self.assertEqual(c.line, c.accent)
+            self.assertEqual(c.ink, c.accent)
+        self.assertNotEqual(b.colors("orange").on_accent, "#FFFFFF")
+
+    def test_focus_is_local_to_the_selected_item(self):
+        b = svg.Board()
+        items = [dict(title="收件", body="核对编号"),
+                 dict(title="分流", body="先查类型", variant="focus", tag="当前"),
+                 dict(title="回告", body="告知结果")]
+        b.group(40, 40, 1120, "处理进度", items, columns=3)
+        root = ET.fromstring(b.to_svg())
+        panels = [r.get("fill") for r in root.findall("{*}rect")
+                  if 300 < float(r.get("width")) < 400 and float(r.get("height")) > 60]
+        self.assertEqual(panels, ["#FFFFFF", b.colors("blue").accent, "#FFFFFF"])
+        self.assertFalse(root.findall("{*}polygon"))
 
     def test_card_measurement_accounts_for_wrapped_tag_and_footer(self):
         b = svg.Board()
