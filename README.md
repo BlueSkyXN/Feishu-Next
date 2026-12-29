@@ -25,7 +25,7 @@ inside Next:
   Router for missing context, capability ambiguity or requested extensions, and
   returns verified outputs without redispatching itself or repeating valid reads.
 
-Source version **0.12.0** includes **12 skills** (Router plus 11 playbooks).
+Source version **0.15.1** includes **12 skills** (Router plus 11 playbooks).
 The playbooks cover exports, slide-preview capture to PDF, document assets,
 saved document versions, chat archives, whiteboard design and operations,
 text-preserving formatting and paste repair, Mindnote outlines, and Base snapshots.
@@ -44,12 +44,7 @@ when the user explicitly requests it. Next never installs suite, converts
 separate/suite layouts, removes global skills or updates itself automatically.
 Reading local runtime help does not modify an installation.
 
-Use `$feishu-next:feishu-whiteboard-semantic-cards` to apply the **Semantic Card
-Diagrams** style: organize materials with semantic colors, modular cards and
-clear relationship layouts, build
-editable local SVG, and inspect rendered previews. It includes a standard-library
-Python component kit and synthetic examples. The existing whiteboard operations
-playbook owns remote targeting, backups, writes and recovery.
+Use `$feishu-next:feishu-whiteboard-semantic-cards` to design editable SVG diagrams around a decision, a comparison or a key result. Choose colors and structure to fit the material. The text-only kit includes [copy guidance](plugins/feishu-next/skills/feishu-whiteboard-semantic-cards/references/board-copy.md) and [eight examples](plugins/feishu-next/skills/feishu-whiteboard-semantic-cards/references/svg-workflow.md) that generate an offline gallery with inline SVG. Check the result at the intended document width. The whiteboard operations playbook handles remote targeting, backups, writes and recovery.
 
 For an explicitly requested screenshot PDF of a viewable slide deck, use
 `$feishu-next:feishu-slides-preview-to-pdf`. This browser workflow uses the

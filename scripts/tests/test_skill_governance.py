@@ -116,6 +116,20 @@ class GovernanceTests(unittest.TestCase):
         actual = {p.name for p in (root / "plugins/feishu-next/skills").iterdir() if p.is_dir()}
         self.assertEqual(actual, set(catalog["plugins"]["feishu-next"]["skills"]))
 
+    def test_bundled_readme_links_resolve_inside_plugin(self):
+        import re
+
+        plugin = Path(__file__).resolve().parents[2] / "plugins/feishu-next"
+        readme = (plugin / "README.md").read_text(encoding="utf-8")
+        for link in re.findall(r"\]\(([^)]+)\)", readme):
+            if link.startswith(("https://", "http://", "#")):
+                continue
+            with self.subTest(link=link):
+                # 仓库根下的文档在源码目录能打开，单独分发的插件不含这些文件。
+                target = (plugin / link.partition("#")[0]).resolve()
+                self.assertTrue(target.is_relative_to(plugin), "Link leaves the plugin package")
+                self.assertTrue(target.is_file(), "Missing file in the plugin package")
+
     def test_project_specific_workflows_are_not_public(self):
         root = Path(__file__).resolve().parents[2]
         catalog = json.loads((root / "skill-catalog.json").read_text())

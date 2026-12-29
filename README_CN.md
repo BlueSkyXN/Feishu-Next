@@ -12,7 +12,7 @@ plugin package -> marketplace install -> skill workflow
 官方 `lark-suite` 负责官方能力整合与技能清单压缩；Next 支持导航到 suite，但保留整个工作流的状态。
 它不是另一个 OpenAPI SDK，不复制官方正文或资源快照，始终以当前安装的 `lark-cli` 为运行时真相源。
 
-当前源码版本为 **0.12.0**，包含 **12 个 Skill**（Router 加 11 个具体工作流）。加上独立鉴权插件，全仓 **13 个 Skill**。
+当前源码版本为 **0.15.1**，包含 **12 个 Skill**（Router 加 11 个具体工作流）。加上独立鉴权插件，全仓 **13 个 Skill**。
 `feishu-workflow-router` 保留在 Next，不另建独立 Router 插件。从工作区提炼的公共能力保留文档格式对齐、思维笔记大纲和通用 Base 快照；5 个业务专用技能及项目快照实现仍在原项目维护，详见 [迁移说明](docs/skill-migration.md)。
 
 历史 `Feishu Next 0.3.0` 已使用本机安装的 `lark-cli 1.0.83` 验证，并对照
@@ -44,7 +44,7 @@ plugin package -> marketplace install -> skill workflow
 - 按用户明确要求，通过 Chrome 逐页截取可查看的飞书幻灯片并合成图片型 PDF，核对画布、页序、图片编码和像素尺寸。
 - 盘点飞书文档中的图片、附件、画板和嵌入资源。
 - 归档飞书 IM 聊天记录、消息搜索结果、线程和资源。
-- 把研究或业务材料设计成统一的卡片、流程、泳道、矩阵或前后对照图，生成可编辑 SVG 并检查视觉效果；提供零第三方 Python 依赖的组件和合成示例。
+- 根据材料选择构图和配色，让读者看清关键数据、流程分支和跨阶段的共同要求。提供[画板文案对照](plugins/feishu-next/skills/feishu-whiteboard-semantic-cards/references/board-copy.md)和[八种示例的生成方法](plugins/feishu-next/skills/feishu-whiteboard-semantic-cards/references/svg-workflow.md#按需查看八种示例)。技能包只含文本和代码，用 Python 标准库即可生成可编辑 SVG 和离线 HTML。
 - 安全修改、重绘、恢复飞书文档内画板，并处理 `.drawio` / diagrams.net 到白板的发布同步边界。
 
 ## 仓库结构
@@ -127,7 +127,7 @@ lark-cli skills list
 
 显式调用 `feishu-slides-preview-to-pdf` 的纯浏览器路径使用 Chrome 已有的飞书登录态；不要求先安装或登录 CLI。若转用 CLI 查询或官方导出，再建立对应的执行上下文。截图结果保留水印，不含原始文字层、动画或可编辑对象。
 
-`feishu-whiteboard-semantic-cards` 使用“语义卡片图解”风格，根据本地材料完成设计与预览，无需飞书认证；读取线上参考或写回时，再复用 Router 上下文并交给 `feishu-whiteboard-ops` 执行。它负责版式、视觉层级和设计源，后者负责目标定位、备份、写入与恢复。
+`feishu-whiteboard-semantic-cards` 按参考风格和阅读目标完成设计与预览，可自由构图或使用卡片组件。本地出图无需飞书认证；读取线上参考或写回时，再复用 Router 上下文并交给 `feishu-whiteboard-ops` 执行。它负责版式、视觉层级和设计源，后者负责目标定位、备份、写入与恢复。
 
 飞书访问、身份、scope、权限错误和高风险确认规则都以当前 `lark-cli` 内嵌 skill 为准：
 
@@ -161,7 +161,7 @@ lark-cli auth status --json --verify
 | [`feishu-doc-version-manage`](plugins/feishu-next/skills/feishu-doc-version-manage/SKILL.md) | 管理 Docx 和 Sheet 的命名版本，支持留版、分页列出、查询版本信息和按版本 ID 删除 |
 | `feishu-im-chat-archive` | 分页归档 IM 消息、线程、资源和 evidence 字段 |
 | `feishu-whiteboard-ops` | 安全查看、修改、重绘、恢复画板，含 `.drawio` 同步边界 |
-| `feishu-whiteboard-semantic-cards` | 用“语义卡片图解”风格设计总览、流程、泳道与矩阵，生成 SVG、预览检查后交接画板写回 |
+| `feishu-whiteboard-semantic-cards` | 按读者的问题选择操作指引、能力全景、分析矩阵、角色交接、产品全景、分层架构、阶段路线或计算说明，生成可编辑 SVG，按文档宽度检查预览 |
 | `feishu-doc-format-align` | 按参考文档或明确样式规则统一排版，默认保留材料划分与正文，逐段逐格验证 |
 | `feishu-doc-format-repair` | 诊断并修复标题错位、材料边界混乱和粘贴残留，逐项核对获准的结构与文本变化 |
 | `feishu-mindnote-outline` | 维护已有思维笔记的大纲和父子关系 |
@@ -223,7 +223,7 @@ python3 ~/.codex/skills/.system/skill-creator/scripts/quick_validate.py \
 
 ## 命名与版本
 
-插件版本存 manifest，单技能版本存 `metadata.version`，均采用完整 SemVer。技能名称使用稳定的 `feishu-*` kebab-case。Router 为 `0.12.0`，云文档版本、幻灯片预览转 PDF 和格式修复为 `0.1.0`，语义卡片图解为 `0.2.0`，格式对齐与通用快照为 `0.1.2`，思维笔记为 `0.1.1`，资产盘点为 `0.3.2`，白板运维为 `0.3.3`，导出与聊天归档为 `0.3.1`。详见 [命名与版本规则](docs/skill-governance.md)、[技能清单与旧名映射](skill-catalog.json) 和 [变更记录](CHANGELOG.md)。
+插件版本存 manifest，单技能版本存 `metadata.version`，均采用完整 SemVer。技能名称使用稳定的 `feishu-*` kebab-case。Router 为 `0.12.0`，云文档版本、幻灯片预览转 PDF 和格式修复为 `0.1.0`，语义卡片图解为 `0.5.1`，格式对齐与通用快照为 `0.1.2`，思维笔记为 `0.1.1`，资产盘点为 `0.3.2`，白板运维为 `0.3.3`，导出与聊天归档为 `0.3.1`。详见 [命名与版本规则](docs/skill-governance.md)、[技能清单与旧名映射](skill-catalog.json) 和 [变更记录](CHANGELOG.md)。
 
 5 个业务专用技能和项目快照实现已恢复原项目正常目录，前两项公共能力保留本地兼容入口。公开收录以可复用飞书操作能力为标准，不因业务流程读写飞书就纳入；通用快照不依赖原项目脚本，也不提供一键同步器。源码提交与 PR 不代表已更新安装缓存或发布版本；本次未执行远端业务操作。
 

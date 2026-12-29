@@ -1,4 +1,4 @@
 interface:
   display_name: "语义卡片图解 · Feishu"
-  short_description: "用稳定的语义配色、模块化卡片与清晰的关系布局设计飞书画板。"
-  default_prompt: "Use $feishu-next:feishu-whiteboard-semantic-cards to design these materials as Semantic Card Diagrams."
+  short_description: "根据材料和参考风格设计飞书画板，突出关键关系、判断和数据，生成可编辑 SVG。"
+  default_prompt: "用 $feishu-next:feishu-whiteboard-semantic-cards 把这份材料画成飞书图解，突出最重要的判断和例外，按文档宽度检查后给我可编辑 SVG 和预览。"

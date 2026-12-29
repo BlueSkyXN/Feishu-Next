@@ -17,8 +17,8 @@
 
 | 对象 | 唯一版本来源 | 本次基线 |
 | --- | --- | --- |
-| 插件发布包 | `.codex-plugin/plugin.json` 的 `version` | 主插件 0.12.0，鉴权插件保持既有版本 |
-| 单个公共 Skill | `SKILL.md` 的 `metadata.version`，字符串 | Router 0.12.0，云文档版本 0.1.0，语义卡片图解 0.2.0，幻灯片预览转 PDF/格式修复 0.1.0，格式对齐 0.1.2，大纲 0.1.1，快照 0.1.2，资产盘点 0.3.2，白板运维 0.3.3，导出/归档 0.3.1 |
+| 插件发布包 | `.codex-plugin/plugin.json` 的 `version` | 主插件 0.15.1，鉴权插件保持既有版本 |
+| 单个公共 Skill | `SKILL.md` 的 `metadata.version`，字符串 | Router 0.12.0，云文档版本 0.1.0，语义卡片图解 0.5.1，幻灯片预览转 PDF/格式修复 0.1.0，格式对齐 0.1.2，大纲 0.1.1，快照 0.1.2，资产盘点 0.3.2，白板运维 0.3.3，导出/归档 0.3.1 |
 
 Skill 还保留 `metadata.updated: "YYYY-MM-DD"`。不使用顶层 version，以兼容现有 Codex Skill schema。项目本地兼容入口仍只含 name/description，公共方法的版本以所引用插件为准。
 
