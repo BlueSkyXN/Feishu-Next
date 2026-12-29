@@ -2,8 +2,8 @@
 name: feishu-whiteboard-semantic-cards
 description: Use when designing or restyling a Feishu/Lark whiteboard from notes or a visual reference (飞书画板设计、语义卡片图解、浅彩图解、流程分支、架构、对照、数据说明). Choose layout and color for the reader and preview editable SVG at document width. Use feishu-whiteboard-ops for remote changes.
 metadata:
-  version: "0.5.0"
-  updated: "2026-12-28"
+  version: "0.5.1"
+  updated: "2026-12-29"
 ---
 
 # 语义卡片图解

@@ -5,7 +5,7 @@ Feishu/Lark playbooks and experience. It connects operations with step order,
 dependencies, identity, evidence, backups and quality standards, rather than
 forwarding an entire task to one official skill.
 
-Source version **0.15.0** includes **12 skills**. It bundles
+Source version **0.15.1** includes **12 skills**. It bundles
 `$feishu-next:feishu-workflow-router` and 11 playbooks. Router selects a
 playbook or composes multiple steps and navigates to official `lark-suite` for
 atomic capabilities. Next retains the enclosing workflow state; suite owns

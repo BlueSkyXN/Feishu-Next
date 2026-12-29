@@ -12,7 +12,7 @@ plugin package -> marketplace install -> skill workflow
 官方 `lark-suite` 负责官方能力整合与技能清单压缩；Next 支持导航到 suite，但保留整个工作流的状态。
 它不是另一个 OpenAPI SDK，不复制官方正文或资源快照，始终以当前安装的 `lark-cli` 为运行时真相源。
 
-当前源码版本为 **0.15.0**，包含 **12 个 Skill**（Router 加 11 个具体工作流）。加上独立鉴权插件，全仓 **13 个 Skill**。
+当前源码版本为 **0.15.1**，包含 **12 个 Skill**（Router 加 11 个具体工作流）。加上独立鉴权插件，全仓 **13 个 Skill**。
 `feishu-workflow-router` 保留在 Next，不另建独立 Router 插件。从工作区提炼的公共能力保留文档格式对齐、思维笔记大纲和通用 Base 快照；5 个业务专用技能及项目快照实现仍在原项目维护，详见 [迁移说明](docs/skill-migration.md)。
 
 历史 `Feishu Next 0.3.0` 已使用本机安装的 `lark-cli 1.0.83` 验证，并对照
@@ -223,7 +223,7 @@ python3 ~/.codex/skills/.system/skill-creator/scripts/quick_validate.py \
 
 ## 命名与版本
 
-插件版本存 manifest，单技能版本存 `metadata.version`，均采用完整 SemVer。技能名称使用稳定的 `feishu-*` kebab-case。Router 为 `0.12.0`，云文档版本、幻灯片预览转 PDF 和格式修复为 `0.1.0`，语义卡片图解为 `0.5.0`，格式对齐与通用快照为 `0.1.2`，思维笔记为 `0.1.1`，资产盘点为 `0.3.2`，白板运维为 `0.3.3`，导出与聊天归档为 `0.3.1`。详见 [命名与版本规则](docs/skill-governance.md)、[技能清单与旧名映射](skill-catalog.json) 和 [变更记录](CHANGELOG.md)。
+插件版本存 manifest，单技能版本存 `metadata.version`，均采用完整 SemVer。技能名称使用稳定的 `feishu-*` kebab-case。Router 为 `0.12.0`，云文档版本、幻灯片预览转 PDF 和格式修复为 `0.1.0`，语义卡片图解为 `0.5.1`，格式对齐与通用快照为 `0.1.2`，思维笔记为 `0.1.1`，资产盘点为 `0.3.2`，白板运维为 `0.3.3`，导出与聊天归档为 `0.3.1`。详见 [命名与版本规则](docs/skill-governance.md)、[技能清单与旧名映射](skill-catalog.json) 和 [变更记录](CHANGELOG.md)。
 
 5 个业务专用技能和项目快照实现已恢复原项目正常目录，前两项公共能力保留本地兼容入口。公开收录以可复用飞书操作能力为标准，不因业务流程读写飞书就纳入；通用快照不依赖原项目脚本，也不提供一键同步器。源码提交与 PR 不代表已更新安装缓存或发布版本；本次未执行远端业务操作。
 

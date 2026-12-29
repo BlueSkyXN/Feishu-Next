@@ -102,6 +102,47 @@ class WhiteboardDesignTests(unittest.TestCase):
             self.assertEqual(ts[0].get("y") == ts[1].get("y"), inline)
             self.assertEqual("".join(e.text for e in ts[1:]), note.replace("\n", ""))
 
+    def test_inline_subtitle_clears_wide_bold_titles(self):
+        # 本机浏览器实测 34 号粗体的字宽，单位为 SVG 画布单位。独立于组件的估算。
+        for title, rendered_width in [("WMS、OMS、CRM 对接", 398), ("WWWWWW", 197),
+                                      ("WWW、WMS、MOM、MWM 系统", 554)]:
+            with self.subTest(title=title):
+                b = svg.Board(width=1040, margin=24)
+                body_y = b.title(title, "本周要处理的订单")
+                b.box(24, body_y, 992, 60)
+                root = ET.fromstring(b.to_svg())
+                heading, note = root.findall("{*}text")
+                self.assertEqual((heading.text, note.text), (title, "本周要处理的订单"))
+                self.assertEqual(heading.get("y"), note.get("y"))
+                gap = float(note.get("x")) - float(heading.get("x")) - rendered_width
+                self.assertGreaterEqual(gap, 12)
+                self.assertGreaterEqual(body_y - float(heading.get("y")), 24)
+
+    def test_title_reserves_both_text_widths_and_keeps_body_below_last_line(self):
+        cases = [
+            (660, "WMS、OMS、CRM 对接", "本周要处理的订单", True),
+            (420, "接口状态", "WWWWWWWWWW", True),
+            (1040, "WMS、OMS、CRM 对接", "本周要处理的订单", False),
+        ]
+        for width, title, subtitle, inline in cases:
+            with self.subTest(width=width, inline=inline):
+                b = svg.Board(width=width, margin=24)
+                body_y = b.title(title, subtitle, inline=inline)
+                b.box(24, body_y, width - 48, 60)
+                root = ET.fromstring(b.to_svg())
+                heading, note = root.findall("{*}text")
+                self.assertEqual((heading.text, note.text), (title, subtitle))
+                self.assertEqual(heading.get("x"), note.get("x"))
+                self.assertGreater(float(note.get("y")) - float(note.get("font-size")),
+                                   float(heading.get("y")))
+                self.assertGreaterEqual(body_y - float(note.get("y")), 24)
+                self.assertAlmostEqual(float(root.findall("{*}rect")[-1].get("y")), body_y)
+
+        b = svg.Board(width=1040, margin=24)
+        body_y = b.title("WMS、OMS、CRM 对接")
+        self.assertEqual(len(ET.fromstring(b.to_svg()).findall("{*}text")), 1)
+        self.assertAlmostEqual(body_y, 28 + 34 * 1.45 + 24)
+
     def test_chinese_punctuation_moves_with_an_english_name(self):
         text = "请查 QuickReview、核对内容。"
         lines = svg.wrap_text(text, 200, 20)

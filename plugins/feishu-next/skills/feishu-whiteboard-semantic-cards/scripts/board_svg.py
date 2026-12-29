@@ -100,6 +100,21 @@ def text_width(text: str, size: float) -> float:
     )
 
 
+def _inline_width(text: str, size: float) -> float:
+    """同行标题没有容器隔开，给宽拉丁字母留足位置，不改变正文换行。"""
+    def em(c):
+        if c in "MWm@%":
+            return 1.0
+        if c in " Iil":
+            return 0.4
+        if "A" <= c <= "Z" or c in "w&":
+            return 0.8
+        return text_width(c, 1)
+
+    # 留宽不能小于 text() 的换行估算，否则副标题可能意外折到主体上。
+    return max(text_width(text, size), sum(em(c) for c in text) * size)
+
+
 _OPENING = "（【《「『“‘([{"
 _CLOSING = "，。；：、）】》」』”’！？,.!?:;)]}"
 # 把成对标点附在相邻的词上。列宽足够时，英文标识与紧跟的中文标点一起换行。
@@ -298,9 +313,9 @@ class Board:
         heading = self.text(m + 24, 28, available, title, size=size, weight=700)
         end = heading.bottom
         if subtitle:
-            offset = text_width(title, size) + 32
+            offset = _inline_width(title, size) + 32
             if (inline and "\n" not in title + subtitle
-                    and offset + text_width(subtitle, 20) + 16 <= available):
+                    and offset + _inline_width(subtitle, 20) + 16 <= available):
                 self.text(m + 24 + offset, 28 + size - 20, available - offset,
                           subtitle, size=20, color=SUB)
             else:

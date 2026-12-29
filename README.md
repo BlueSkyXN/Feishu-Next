@@ -25,7 +25,7 @@ inside Next:
   Router for missing context, capability ambiguity or requested extensions, and
   returns verified outputs without redispatching itself or repeating valid reads.
 
-Source version **0.15.0** includes **12 skills** (Router plus 11 playbooks).
+Source version **0.15.1** includes **12 skills** (Router plus 11 playbooks).
 The playbooks cover exports, slide-preview capture to PDF, document assets,
 saved document versions, chat archives, whiteboard design and operations,
 text-preserving formatting and paste repair, Mindnote outlines, and Base snapshots.

@@ -1,6 +1,6 @@
 {
   "name": "feishu-next",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "description": "Feishu/Lark workflow orchestration: connect operations with personal playbooks, evidence and validation, and navigate to official lark-suite.",
   "author": {
     "name": "BlueSkyXN",
