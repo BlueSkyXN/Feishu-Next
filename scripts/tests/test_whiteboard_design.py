@@ -105,7 +105,10 @@ class WhiteboardDesignTests(unittest.TestCase):
     def test_inline_subtitle_clears_wide_bold_titles(self):
         # 本机浏览器实测 34 号粗体的字宽，单位为 SVG 画布单位。独立于组件的估算。
         for title, rendered_width in [("WMS、OMS、CRM 对接", 398), ("WWWWWW", 197),
-                                      ("WWW、WMS、MOM、MWM 系统", 554)]:
+                                      ("WWW、WMS、MOM、MWM 系统", 554),
+                                      ("订单→分配→拣货→复核→出货", 479),
+                                      ("阶段一——部门填写——复核", 446),
+                                      ("延期…重试…通过…确认…完成", 480)]:
             with self.subTest(title=title):
                 b = svg.Board(width=1040, margin=24)
                 body_y = b.title(title, "本周要处理的订单")
@@ -117,6 +120,39 @@ class WhiteboardDesignTests(unittest.TestCase):
                 gap = float(note.get("x")) - float(heading.get("x")) - rendered_width
                 self.assertGreaterEqual(gap, 12)
                 self.assertGreaterEqual(body_y - float(heading.get("y")), 24)
+
+    def test_narrow_title_wraps_before_the_subtitle_and_body(self):
+        title, subtitle = "WMS、OMS、CRM 对接", "本周要处理的订单"
+        for width in (360, 390, 400, 402, 410, 420):
+            with self.subTest(width=width):
+                b = svg.Board(width=width, margin=24)
+                body_y = b.title(title, subtitle)
+                b.box(24, body_y, width - 48, 60)
+                root = ET.fromstring(b.to_svg())
+                labels = root.findall("{*}text")
+                self.assertEqual(len(labels), 3)
+                first, second, note = labels
+                self.assertIn((first.text, second.text), [
+                    ("WMS、OMS、", "CRM 对接"), ("WMS、OMS、CRM", "对接")])
+                # 实测两种断点的首行宽度，窄画布不能把 CRM 留在已越界的第一行。
+                first_width = 318 if first.text.endswith("CRM") else 237
+                self.assertLessEqual(float(first.get("x")) + first_width, width)
+                self.assertEqual(note.text, subtitle)
+                self.assertLess(float(first.get("y")), float(second.get("y")) - 34)
+                self.assertLess(float(second.get("y")), float(note.get("y")) - 18)
+                self.assertGreaterEqual(body_y - float(note.get("y")), 24)
+
+    def test_wide_symbols_in_a_subtitle_affect_fit_and_wrapping(self):
+        subtitle = "订单→分配→拣货→复核→出货"
+        for width, expected_lines in [(1040, 1), (440, 1), (310, 2)]:
+            with self.subTest(width=width):
+                b = svg.Board(width=width, margin=24)
+                body_y = b.title("流程", subtitle)
+                heading, *lines = ET.fromstring(b.to_svg()).findall("{*}text")
+                self.assertEqual(len(lines), expected_lines)
+                self.assertEqual("".join(line.text for line in lines), subtitle)
+                self.assertEqual(heading.get("y") == lines[0].get("y"), width == 1040)
+                self.assertGreaterEqual(body_y - float(lines[-1].get("y")), 24)
 
     def test_title_reserves_both_text_widths_and_keeps_body_below_last_line(self):
         cases = [

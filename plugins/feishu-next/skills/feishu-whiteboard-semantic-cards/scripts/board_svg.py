@@ -100,10 +100,11 @@ def text_width(text: str, size: float) -> float:
     )
 
 
-def _inline_width(text: str, size: float) -> float:
-    """同行标题没有容器隔开，给宽拉丁字母留足位置，不改变正文换行。"""
+def _title_width(text: str, size: float) -> float:
+    """标题的选字号、换行和同行间距共用同一估算，正文仍用 text_width。"""
     def em(c):
-        if c in "MWm@%":
+        # 箭头、破折号、省略号等在中文字体中常占一整格。
+        if c in "MWm@%" or (not c.isascii() and unicodedata.category(c)[0] in "PS"):
             return 1.0
         if c in " Iil":
             return 0.4
@@ -111,7 +112,7 @@ def _inline_width(text: str, size: float) -> float:
             return 0.8
         return text_width(c, 1)
 
-    # 留宽不能小于 text() 的换行估算，否则副标题可能意外折到主体上。
+    # 预排的每一行都应能通过 text() 自身的宽度检查。
     return max(text_width(text, size), sum(em(c) for c in text) * size)
 
 
@@ -122,6 +123,10 @@ _WORDS = re.compile(rf"[{re.escape(_OPENING)}]*(?:[A-Za-z0-9_./@%+\-]+|.)[{re.es
 
 
 def wrap_text(text: str, width: float, size: float) -> list[str]:
+    return _wrap_text(text, width, size, text_width)
+
+
+def _wrap_text(text, width, size, measure):
     if not math.isfinite(width) or not math.isfinite(size) or size <= 0 or width < size:
         raise LayoutError("Text needs positive font size and at least one full character of width")
     result = []
@@ -129,9 +134,9 @@ def wrap_text(text: str, width: float, size: float) -> list[str]:
         paragraph_lines = []
         line = ""
         for token in _WORDS.findall(paragraph):
-            pieces = list(token) if text_width(token, size) > width else [token]
+            pieces = list(token) if measure(token, size) > width else [token]
             for piece in pieces:
-                if line and text_width(line + piece, size) > width:
+                if line and measure(line + piece, size) > width:
                     carry = ""
                     # Keep closing punctuation with preceding content, and
                     # opening punctuation with the content that follows it.
@@ -141,7 +146,7 @@ def wrap_text(text: str, width: float, size: float) -> list[str]:
                         carry, line = line[-1] + carry, line[:-1]
                     paragraph_lines.append(line.rstrip())
                     line = carry
-                    if text_width(line + piece, size) > width:
+                    if measure(line + piece, size) > width:
                         raise LayoutError("Text column is too narrow to keep punctuation with its content")
                 line += piece if line else piece.lstrip()
         paragraph_lines.append(line.rstrip())
@@ -154,18 +159,18 @@ def wrap_text(text: str, width: float, size: float) -> list[str]:
         prefix = paragraph.rstrip().removesuffix(tail)
         gap = prefix[len(prefix.rstrip()):]
         # 短尾行优先从上一处停顿分开，保留完整短语和英文标识。
-        if text_width(tail, size) < width * 0.4 and previous and not previous[-1].isascii():
+        if measure(tail, size) < width * 0.4 and previous and not previous[-1].isascii():
             for pos in reversed([m.end() for m in re.finditer(r"[，。；！？]", previous)]):
                 moved = (previous[pos:] + gap + tail).lstrip()
-                if text_width(previous[:pos], size) >= width * 0.35 and text_width(moved, size) <= width:
+                if measure(previous[:pos], size) >= width * 0.35 and measure(moved, size) <= width:
                     paragraph_lines[-2:] = [previous[:pos], moved]
                     break
-        if text_width(paragraph_lines[-1], size) <= size * 2.1:
+        if measure(paragraph_lines[-1], size) <= size * 2.1:
             previous = paragraph_lines[-2]
             if (len(previous) > 1 and previous[-1] not in _CLOSING and previous[-2] not in _OPENING
                     and unicodedata.east_asian_width(previous[-1]) in "WF"):
                 moved = previous[-1] + gap + paragraph_lines[-1]
-                if text_width(moved, size) <= width:
+                if measure(moved, size) <= width:
                     paragraph_lines[-2], paragraph_lines[-1] = previous[:-1].rstrip(), moved
         result.extend(paragraph_lines)
     return result
@@ -308,18 +313,24 @@ class Board:
     def title(self, title, subtitle="", *, tone="blue", inline=True):
         m = self.margin
         available = self.width - 2 * m - 24
-        size = next((s for s in (34, 32, 30) if text_width(title, s) <= available), 34)
+
+        def fit(text, size):
+            if _title_width(text, size) <= available:
+                return text
+            return "\n".join(_wrap_text(text, available, size, _title_width))
+
+        size = next((s for s in (34, 32, 30) if _title_width(title, s) <= available), 34)
         self.box(m, 30, 8, 42, fill=self.palette[tone][0], radius=4)
-        heading = self.text(m + 24, 28, available, title, size=size, weight=700)
+        heading = self.text(m + 24, 28, available, fit(title, size), size=size, weight=700)
         end = heading.bottom
         if subtitle:
-            offset = _inline_width(title, size) + 32
+            offset = _title_width(title, size) + 32
             if (inline and "\n" not in title + subtitle
-                    and offset + _inline_width(subtitle, 20) + 16 <= available):
+                    and offset + _title_width(subtitle, 20) + 16 <= available):
                 self.text(m + 24 + offset, 28 + size - 20, available - offset,
                           subtitle, size=20, color=SUB)
             else:
-                end = self.text(m + 24, end + 8, available, subtitle, size=18, color=SUB).bottom
+                end = self.text(m + 24, end + 8, available, fit(subtitle, 18), size=18, color=SUB).bottom
         return max(end, 72) + 24
 
     def chip(self, x, y, label, *, tone="blue", size=16, max_width=None):
